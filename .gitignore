@@ -1,0 +1,20 @@
+# Packages
+node_modules/
+
+# Next.js build
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# Secrets
+.env*
+!.env.example
+
+# Vercel
+.vercel/
+
+# Logs and system files
+npm-debug.log*
+.DS_Store
+Thumbs.db
