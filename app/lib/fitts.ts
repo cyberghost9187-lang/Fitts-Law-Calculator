@@ -77,25 +77,43 @@ export function getDeviceLabel(d: DeviceType) {
   return DEVICE_CONSTANTS[d].label;
 }
 
+// Slider steps in the UI. Suggested values land on a step so they can be dialled in.
+const SIZE_STEP = 2;
+const DISTANCE_STEP = 5;
+
+// Smallest target size that brings the ID strictly under maxId at this distance.
+export function sizeForId(distance: number, maxId: number): number {
+  const exact = (2 * distance) / 2 ** maxId;
+  return (Math.floor(exact / SIZE_STEP) + 1) * SIZE_STEP;
+}
+
+// Largest distance that keeps the ID strictly under maxId at this target size.
+export function distanceForId(targetSize: number, maxId: number): number {
+  const exact = (targetSize * 2 ** maxId) / 2;
+  return (Math.ceil(exact / DISTANCE_STEP) - 1) * DISTANCE_STEP;
+}
+
 export function getSuggestions(result: FittsResult, input: ScenarioInput): string[] {
   const suggestions: string[] = [];
   const { id, time } = result;
   const { distance, targetSize, device } = input;
 
   if (id >= 4) {
-    suggestions.push(`Target size is too small at ${targetSize}px. Increase to at least ${Math.round(targetSize * 1.8)}px to bring ID under 3.5 bits.`);
+    suggestions.push(`${targetSize}px is too small for a target ${distance}px away. To bring ID under 3.5 bits, increase it to ${sizeForId(distance, 3.5)}px or move it within ${distanceForId(targetSize, 3.5)}px.`);
   }
   if (distance > 400 && device === "touch") {
     suggestions.push(`Distance of ${distance}px exceeds comfortable thumb reach (~350px). Move this target closer to the user's natural hand position.`);
   }
-  if (targetSize < 44 && device === "touch") {
-    suggestions.push(`${targetSize}px is below the WCAG 2.5.5 minimum touch target of 44px. Users will frequently misclick — especially on small screens.`);
+  if (targetSize < 24 && device === "touch") {
+    suggestions.push(`${targetSize}px is below the 24px minimum in WCAG 2.5.8 (AA). It only passes with enough empty space around it. Aim for 44px on touch screens.`);
+  } else if (targetSize < 44 && device === "touch") {
+    suggestions.push(`${targetSize}px meets the 24px AA minimum (WCAG 2.5.8) but not the 44px AAA size (WCAG 2.5.5). Aim for 44px on touch screens to reduce missed taps.`);
   }
   if (targetSize < 24 && device === "mouse") {
     suggestions.push(`${targetSize}px is tiny even for mouse. Add invisible padding to bring the hitbox to at least 32–40px without changing visual appearance.`);
   }
   if (id >= 3 && id < 4) {
-    suggestions.push(`ID of ${id.toFixed(2)} bits is acceptable but approaching friction. If this is a primary or high-frequency action, push W to ${Math.round(targetSize * 1.4)}px.`);
+    suggestions.push(`ID of ${id.toFixed(2)} bits is acceptable but approaching friction. If this is a primary or high-frequency action, push W to ${sizeForId(distance, 3)}px to bring ID under 3 bits.`);
   }
   if (distance > 600) {
     suggestions.push(`Distance of ${distance}px is very far. Consider repositioning this element closer to where the interaction naturally starts.`);
@@ -120,7 +138,7 @@ export function generateChartData(device: DeviceType, currentW: number) {
   const widths = [
     { w: 16,  label: "W=16px (icon xs)",   color: "#D94F4F" },
     { w: currentW, label: `W=${currentW}px (current)`, color: "#7c6dfa" },
-    { w: 44,  label: "W=44px (WCAG min)",  color: "#E5A040" },
+    { w: 44,  label: "W=44px (WCAG AAA)",  color: "#E5A040" },
     { w: 120, label: "W=120px (row target)", color: "#1DB877" },
   ].filter((v, i, arr) => arr.findIndex(x => x.w === v.w) === i);
 
